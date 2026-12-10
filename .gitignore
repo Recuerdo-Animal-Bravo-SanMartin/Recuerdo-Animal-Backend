@@ -1,0 +1,12 @@
+target/
+.env
+.env.*
+!.env.example
+*.log
+*.class
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+application-local.yml
+.github/modernize/
