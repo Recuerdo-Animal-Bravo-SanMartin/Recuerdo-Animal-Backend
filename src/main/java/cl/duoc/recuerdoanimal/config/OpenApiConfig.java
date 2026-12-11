@@ -22,11 +22,11 @@ public class OpenApiConfig {
                         .title("Recuerdo Animal API")
                         .version("1.0.0")
                         .description("""
-                                Backend básico de Recuerdo Animal V11, adaptado desde la estructura de ejemplo del profesor.
+                                Backend básico de Recuerdo Animal V2, adaptado desde la estructura de ejemplo del profesor.
                                 Incluye autenticación JWT, productos y categorías.
 
                                 Para endpoints protegidos: ejecuta POST /api/auth/login, copia el token y usa Authorize.
-                                Desarrollo: admin / Admin123 y jperez / User123.
+                                Los clientes pueden crear una cuenta mediante /api/auth/register.
                                 """))
                 .tags(List.of(
                         new Tag().name("Auth").description("Autenticación JWT"),

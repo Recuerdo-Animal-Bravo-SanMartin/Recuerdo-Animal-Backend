@@ -63,13 +63,7 @@ INSERT INTO roles (id, nombre) VALUES
   (2, 'USER')
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
--- Hash BCrypt para Admin123 y User123. Las claves no se guardan en texto plano.
-INSERT INTO usuarios (id, usuario, nombre, clave_hash, activo, rol_id) VALUES
-  (1, 'admin',  'Ana Muñoz',   '$2y$10$eNQ3EdfvFz18bet9b2cXbe/84sLLmrlCcMHHKyNU2lu7gpfrv3gP2', b'1', 1),
-  (2, 'jperez', 'Juan Pérez',  '$2y$10$1OkNhj.1YPyM56lRZPHc0eWjRhLQbUD7tGjNO7QrveOsA7G9ICrZK', b'1', 2),
-  (3, 'cbravo', 'Carlos Bravo','$2y$10$1OkNhj.1YPyM56lRZPHc0eWjRhLQbUD7tGjNO7QrveOsA7G9ICrZK', b'0', 2)
-ON DUPLICATE KEY UPDATE
-  nombre = VALUES(nombre), activo = VALUES(activo), rol_id = VALUES(rol_id);
+-- Las cuentas se crean mediante el backend.
 
 INSERT INTO categorias (id,nombre) VALUES
 (1,'Ánfora'),

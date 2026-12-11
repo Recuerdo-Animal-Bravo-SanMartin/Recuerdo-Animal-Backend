@@ -1,0 +1,62 @@
+name: recuerdo-animal
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: recuerdo-animal-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Variable requerida}
+      MYSQL_DATABASE: recuerdo_animal_v2
+      MYSQL_USER: ${DB_USER:-recuerdo_v2}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Variable requerida}
+    ports:
+      - "127.0.0.1:3309:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/01_init_docker.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: recuerdo-animal-backend:v2
+    container_name: recuerdo-animal-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Variable requerida}
+      JWT_SECRET: ${JWT_SECRET:?Variable requerida}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Variable requerida}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-30}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build:
+      context: ${FRONTEND_CONTEXT:-../Recuerdo-Animal-Frontend}
+      dockerfile: Dockerfile
+    image: recuerdo-animal-frontend:v13
+    container_name: recuerdo-animal-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:80:80"
+
+volumes:
+  mysql_data:

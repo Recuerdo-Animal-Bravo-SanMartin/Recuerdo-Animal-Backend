@@ -21,6 +21,7 @@ public class AuthService {
     private static final long BLOQUEO_MS = 60_000;
 
     private final UsuarioRepository usuarioRepository;
+    private final cl.duoc.recuerdoanimal.repository.RolRepository roles;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final String dummyHash;
@@ -28,12 +29,30 @@ public class AuthService {
     private final java.security.SecureRandom random = new java.security.SecureRandom();
     private final ConcurrentHashMap<String, Intentos> intentos = new ConcurrentHashMap<>();
 
-    public AuthService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, JwtService jwtService, cl.duoc.recuerdoanimal.repository.RefreshTokenRepository tokens) {
+    public AuthService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, JwtService jwtService, cl.duoc.recuerdoanimal.repository.RefreshTokenRepository tokens, cl.duoc.recuerdoanimal.repository.RolRepository roles) {
+        this.roles = roles;
         this.tokens = tokens;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.dummyHash = passwordEncoder.encode("dummy-password-no-usar");
+    }
+
+    @Transactional
+    public cl.duoc.recuerdoanimal.dto.AuthDtos.RegistroResponse registrar(cl.duoc.recuerdoanimal.dto.AuthDtos.RegistroRequest req) {
+        String login = Usuario.normalizarUsuario(req.usuario());
+        if (req.nombre().trim().length() < 2 || req.clave().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            throw ApiException.badRequest("Nombre o longitud de contraseña inválidos");
+        if (java.util.Set.of("admin", "jperez", "cbravo").contains(login) || usuarioRepository.existsByUsuarioIgnoreCase(login))
+            throw ApiException.conflict("Nombre de usuario no disponible");
+        Usuario u = new Usuario();
+        u.setUsuario(login);
+        u.setNombre(req.nombre().trim());
+        u.setClaveHash(passwordEncoder.encode(req.clave()));
+        u.setActivo(true);
+        u.setRol(roles.findByNombre(cl.duoc.recuerdoanimal.entity.Rol.USER).orElseThrow());
+        u = usuarioRepository.saveAndFlush(u);
+        return new cl.duoc.recuerdoanimal.dto.AuthDtos.RegistroResponse(u.getId(), u.getUsuario());
     }
 
     @Transactional
@@ -50,7 +69,7 @@ public class AuthService {
         }
 
         Optional<Usuario> encontrado = usuarioRepository.findByUsuarioIgnoreCase(login);
-        boolean coincide = passwordEncoder.matches(req.clave(), encontrado.map(Usuario::getClaveHash).orElse(dummyHash));
+        boolean coincide = req.clave().getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72 && passwordEncoder.matches(req.clave(), encontrado.map(Usuario::getClaveHash).orElse(dummyHash));
         if (encontrado.isEmpty() || !coincide) {
             Intentos nuevo = registrarFallo(login, ahora);
             if (nuevo.bloqueadoHasta > 0) {

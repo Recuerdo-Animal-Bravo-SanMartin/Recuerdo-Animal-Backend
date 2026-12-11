@@ -20,6 +20,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService authService;
 
+    @Operation(summary = "Registrar cliente")
+    @SecurityRequirements
+    @PostMapping("/register")
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public cl.duoc.recuerdoanimal.dto.AuthDtos.RegistroResponse registrar(@Valid @RequestBody cl.duoc.recuerdoanimal.dto.AuthDtos.RegistroRequest req) {
+        return authService.registrar(req);
+    }
+
     @Operation(summary = "Iniciar sesión")
     @SecurityRequirements
     @PostMapping("/login")
